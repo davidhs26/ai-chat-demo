@@ -9,6 +9,7 @@ import { ShimmerText } from './ShimmerText';
 import { theme } from '../theme';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 import { darkMarkdownStyle } from '../markdownStyle';
+import { extractMarkdownTitle } from '../utils/markdownTitle';
 
 // SF Symbols for the (currently no-op) action row beneath a finished reply.
 const ACTIONS: SFSymbol[] = [
@@ -19,25 +20,6 @@ const ACTIONS: SFSymbol[] = [
   'hand.thumbsdown', // bad response
   'arrow.clockwise', // regenerate
 ];
-
-const TITLE_BOLD_RE = /^(?:#+\s*)?\*\*(.+?)\*\*$/;
-const TITLE_HEADING_RE = /^#+\s+(.+)$/;
-
-// The trace's collapsed label is the reasoning summary's first heading (OpenAI
-// summaries open with a "**Title**" line). Before that title finishes streaming
-// (or when the summary has no heading) we fall back to "Thinking".
-function reasoningLabel(reasoning: string): string {
-  const firstLine = reasoning.trimStart().split('\n', 1)[0].trim();
-  const bold = TITLE_BOLD_RE.exec(firstLine);
-  if (bold) {
-    return bold[1].trim();
-  }
-  const heading = TITLE_HEADING_RE.exec(firstLine);
-  if (heading) {
-    return heading[1].trim();
-  }
-  return 'Thinking';
-}
 
 type MessageBubbleProps = {
   message: Message;
@@ -95,7 +77,7 @@ export const MessageBubble = memo(function ({
         >
           <Icon name="clock" size={15} color={theme.textSecondary} />
           <Text style={styles.traceLabel} numberOfLines={1}>
-            {reasoningLabel(message.reasoning as string)}
+            {extractMarkdownTitle(message.reasoning as string)}
           </Text>
           <Icon name="chevron.right" size={13} color={theme.textSecondary} />
         </Pressable>

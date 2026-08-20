@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '../components/Glass';
 import { Icon } from '../components/Icon';
 import { showNotImplemented } from '../notImplemented';
+import { TOUCH_TARGET_SIZE } from '../constants/layout';
 import { theme } from '../theme';
 
 type Recent = { id: string; title: string; time: string };
@@ -90,8 +91,6 @@ export function RecentsScreen({ onNewChat }: RecentsScreenProps) {
   );
 }
 
-const CIRCLE = 44;
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -109,8 +108,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    height: CIRCLE,
-    borderRadius: CIRCLE / 2,
+    height: TOUCH_TARGET_SIZE,
+    borderRadius: TOUCH_TARGET_SIZE / 2,
     paddingHorizontal: 16,
     backgroundColor: theme.glassFallbackBackground,
   },
@@ -121,9 +120,9 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   circle: {
-    width: CIRCLE,
-    height: CIRCLE,
-    borderRadius: CIRCLE / 2,
+    width: TOUCH_TARGET_SIZE,
+    height: TOUCH_TARGET_SIZE,
+    borderRadius: TOUCH_TARGET_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -175,8 +174,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: CIRCLE,
-    borderRadius: CIRCLE / 2,
+    height: TOUCH_TARGET_SIZE,
+    borderRadius: TOUCH_TARGET_SIZE / 2,
     overflow: 'hidden',
   },
   newChatText: {

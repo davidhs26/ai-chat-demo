@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import { NitroWebSocket } from 'react-native-nitro-websockets';
 import { OPENAI_API_KEY, OPENAI_WS_URL } from '../config';
+import { logger } from '../utils/logger';
 
 type ServerEventHandler = (raw: string) => void;
 type DisconnectHandler = () => void;
@@ -31,7 +32,7 @@ function scheduleReconnect() {
   }
   const delay = Math.min(1000 * 2 ** attempts, 4000);
   attempts += 1;
-  console.log('[ws] reconnecting in', delay, 'ms');
+  logger.log('[ws] reconnecting in', delay, 'ms');
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
     connect();
@@ -68,11 +69,11 @@ function connect() {
   socket = nextSocket;
 
   nextSocket.onopen = () => {
-    console.log('[ws] open');
+    logger.log('[ws] open');
     attempts = 0;
   };
   nextSocket.onclose = event => {
-    console.warn('[ws] closed', event?.code, event?.reason);
+    logger.warn('[ws] closed', event?.code, event?.reason);
     if (socket === nextSocket) {
       socket = null;
     }
@@ -80,7 +81,7 @@ function connect() {
     scheduleReconnect();
   };
   nextSocket.onerror = error => {
-    console.warn('[ws] error', error);
+    logger.warn('[ws] error', error);
     handlers?.onDisconnect();
     scheduleReconnect();
   };

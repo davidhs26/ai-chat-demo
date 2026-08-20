@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from './Glass';
 import { Icon } from './Icon';
+import { TOUCH_TARGET_SIZE } from '../constants/layout';
 import { theme } from '../theme';
 
 export const Header = React.memo(function ({
@@ -36,8 +37,6 @@ export const Header = React.memo(function ({
   );
 });
 
-const CIRCLE = 44;
-
 const styles = StyleSheet.create({
   row: {
     position: 'absolute',
@@ -54,9 +53,9 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   circle: {
-    width: CIRCLE,
-    height: CIRCLE,
-    borderRadius: CIRCLE / 2,
+    width: TOUCH_TARGET_SIZE,
+    height: TOUCH_TARGET_SIZE,
+    borderRadius: TOUCH_TARGET_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -65,9 +64,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    height: CIRCLE,
+    height: TOUCH_TARGET_SIZE,
     paddingHorizontal: 18,
-    borderRadius: CIRCLE / 2,
+    borderRadius: TOUCH_TARGET_SIZE / 2,
     overflow: 'hidden',
   },
   name: {

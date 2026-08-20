@@ -26,13 +26,10 @@ import { Header } from '../components/Header';
 import { Composer } from '../components/Composer';
 import { EmptyState } from '../components/EmptyState';
 import { ScrollToBottomButton } from '../components/ScrollToBottomButton';
+import { ANCHOR_MAX_SIZE, useChatScroll } from '../hooks/useChatScroll';
+import { useReasoningSheet } from '../hooks/useReasoningSheet';
 import { theme } from '../theme';
 
-// Cap for the anchored user bubble's reserved size (~2 lines + padding), per
-// legend-list's AI-chat example.
-const ANCHOR_MAX_SIZE = 2 * 21 + 32;
-
-// load this lazily since we only need it when a reasoning trace is available
 const ReasoningSheet = React.lazy(() =>
   import('../components/ReasoningSheet').then(m => ({
     default: m.ReasoningSheet,
@@ -52,17 +49,10 @@ export function ChatScreen({ onOpenRecents }: ChatScreenProps) {
   const messagesLength = useChatStore(state => state.messages.length);
   const isStreaming = useChatStore(state => state.isStreaming);
   const [composerHeight, setComposerHeight] = useState(0);
-  const [showScrollDown, setShowScrollDown] = useState(false);
   const listRef = useRef<LegendListRef>(null);
   const composerRef = useRef<View>(null);
-  const [reasoning, setReasoning] = useState<string | null>(null);
-  // Once the reply overflows the reserved space, follow the tail
-  const [following, setFollowing] = useState(false);
-  const hasOverflowedRef = useRef(false);
 
-  const openReasoning = useCallback((text: string) => {
-    setReasoning(text);
-  }, []);
+  const { reasoning, openReasoning, dismissReasoning } = useReasoningSheet();
 
   const renderMessage = useCallback(
     ({ item }: { item: Message }) => (
@@ -71,19 +61,22 @@ export function ChatScreen({ onOpenRecents }: ChatScreenProps) {
     [openReasoning],
   );
 
-  const [anchorIndex, setAnchorIndex] = useState<number | undefined>(undefined);
-
-  // Image messages are taller than the text cap; leave them uncapped so the top
-  // of the image lands at the anchor offset instead of being clipped above it.
-  const anchorHasImage = useChatStore(state =>
-    anchorIndex != null
-      ? (state.messages[anchorIndex]?.attachments?.length ?? 0) > 0
-      : false,
-  );
-
   const { contentInsetEndAdjustment, onComposerLayout: reportComposerInset } =
     useKeyboardChatComposerInset(listRef, composerRef);
   const { freeze, scrollMessageToEnd } = useKeyboardScrollToEnd({ listRef });
+
+  const {
+    anchorIndex,
+    anchorHasImage,
+    following,
+    showScrollDown,
+    prepareForSend,
+    onSubmitScroll,
+    onEndVisible,
+    onScrollBeginDrag,
+    onAnchorSizeChanged,
+    scrollToBottom,
+  } = useChatScroll({ messagesLength, scrollMessageToEnd });
 
   const onComposerLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -96,37 +89,14 @@ export function ChatScreen({ onOpenRecents }: ChatScreenProps) {
   const onSubmit = useCallback(
     (text: string, attachments: Attachment[]) => {
       const isFirstMessage = messagesLength === 0;
-      hasOverflowedRef.current = false;
-      setFollowing(false);
-      setAnchorIndex(messagesLength);
+      prepareForSend();
       send(text, attachments);
-      scrollMessageToEnd({ animated: !isFirstMessage, closeKeyboard: true });
+      onSubmitScroll(isFirstMessage);
     },
-    [messagesLength, send, scrollMessageToEnd],
+    [messagesLength, send, prepareForSend, onSubmitScroll],
   );
 
   const keyboardOffset = { opened: insets.bottom };
-
-  // The chevron shows whenever the bottom of the conversation isn't visible.
-  const onEndVisible = useCallback((visible: boolean) => {
-    setShowScrollDown(!visible);
-    // Back at the bottom after a manual scroll-up: re-arm tail-follow
-    if (visible && hasOverflowedRef.current) {
-      setFollowing(true);
-    }
-  }, []);
-
-  // A manual drag while the reply streams pauses tail-follow so the user can
-  // scroll up (e.g. to read a table)
-  const onScrollBeginDrag = useCallback(() => {
-    if (hasOverflowedRef.current) {
-      setFollowing(false);
-    }
-  }, []);
-
-  const scrollToBottom = () => {
-    scrollMessageToEnd({ animated: true, closeKeyboard: false });
-  };
 
   return (
     <View style={styles.container}>
@@ -157,12 +127,7 @@ export function ChatScreen({ onOpenRecents }: ChatScreenProps) {
                     anchorIndex,
                     anchorMaxSize: anchorHasImage ? undefined : ANCHOR_MAX_SIZE,
                     anchorOffset: insets.top + 56,
-                    onSizeChanged: size => {
-                      if (size <= 0 && !hasOverflowedRef.current) {
-                        hasOverflowedRef.current = true;
-                        setFollowing(true);
-                      }
-                    },
+                    onSizeChanged: onAnchorSizeChanged,
                   }
                 : undefined
             }
@@ -214,10 +179,7 @@ export function ChatScreen({ onOpenRecents }: ChatScreenProps) {
 
       {reasoning != null ? (
         <Suspense fallback={null}>
-          <ReasoningSheet
-            reasoning={reasoning}
-            onDismiss={() => setReasoning(null)}
-          />
+          <ReasoningSheet reasoning={reasoning} onDismiss={dismissReasoning} />
         </Suspense>
       ) : null}
     </View>

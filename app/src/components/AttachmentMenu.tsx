@@ -4,9 +4,8 @@ import * as DropdownMenu from 'zeego/dropdown-menu';
 import { Glass } from './Glass';
 import { Icon } from './Icon';
 import { showNotImplemented } from '../notImplemented';
+import { TOUCH_TARGET_SIZE } from '../constants/layout';
 import { theme } from '../theme';
-
-const CIRCLE = 44;
 
 type AttachmentMenuProps = {
   onPickPhotos: () => void;
@@ -40,9 +39,9 @@ export function AttachmentMenu({ onPickPhotos }: AttachmentMenuProps) {
 
 const styles = StyleSheet.create({
   circle: {
-    width: CIRCLE,
-    height: CIRCLE,
-    borderRadius: CIRCLE / 2,
+    width: TOUCH_TARGET_SIZE,
+    height: TOUCH_TARGET_SIZE,
+    borderRadius: TOUCH_TARGET_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
